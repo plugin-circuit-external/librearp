@@ -768,7 +768,7 @@ void LibreArp::processInputMidi(juce::MidiBuffer &inMidi, bool isPlaying) {
             if (processed) {
                 auto passedNote = passedNotesBitset[noteBitsetPosition(message.getChannel(), message.getNoteNumber())];
                 passed = passed || (message.isNoteOff() && passedNote);
-                passedNote = passed && message.isNoteOn();
+                passedNote = message.isNoteOn() && (passed || passedNote);
             }
 
             if (passed) {
