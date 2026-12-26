@@ -54,6 +54,7 @@ private:
     juce::ToggleButton bypassToggle;
 
     juce::ComboBox snapMenu;
+    int shownDivisor = 0;
     juce::Label snapMenuLabel;
 
     juce::Slider loopResetSlider;

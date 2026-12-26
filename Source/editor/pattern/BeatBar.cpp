@@ -108,7 +108,8 @@ void BeatBar::mouseDetermineDragAction(const juce::MouseEvent& event) {\
     {
         auto loopMinX = loopStartLine - Style::LINE_RESIZE_TOLERANCE;
         auto loopMaxX = loopStartLine + Style::LINE_RESIZE_TOLERANCE;
-        if (event.x >= loopMinX && event.x <= loopMaxX) {
+        // Of a loop without a length the end is dragged, the start could not leave the first beat
+        if (pattern.loopLength() > 0 && event.x >= loopMinX && event.x <= loopMaxX) {
             setTooltip("Drag to resize the loop");
             mouseCursor = juce::MouseCursor::LeftRightResizeCursor;
             dragAction.basicDragAction(DragAction::TYPE_LOOP_START_RESIZE);

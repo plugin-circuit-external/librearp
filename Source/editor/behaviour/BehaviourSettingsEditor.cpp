@@ -221,9 +221,16 @@ void BehaviourSettingsEditor::updateSettingsValues() {
     smartOctavesToggle.setToggleState(processor.isUsingSmartOctaves(), juce::NotificationType::dontSendNotification);
     smartOctavesToggle.setEnabled(processor.isTransposingOctaves());
     usingInputVelocityToggle.setToggleState(processor.isUsingInputVelocity(), juce::NotificationType::dontSendNotification);
-    nonPlayingModeComboBox.setSelectedId(static_cast<int>(processor.getNonPlayingModeOverride()));
+    // The menus report a choice asynchronously: only a new value may replace what they show, or the choice would be lost
+    const auto nonPlayingMode = static_cast<int>(processor.getNonPlayingModeOverride());
+    if (std::exchange(shownNonPlayingMode, nonPlayingMode) != nonPlayingMode) {
+        nonPlayingModeComboBox.setSelectedId(nonPlayingMode, juce::NotificationType::dontSendNotification);
+    }
     maxChordSizeSlider.setValue(processor.getMaxChordSize(), juce::NotificationType::dontSendNotification);
-    extraNotesSelectionModeComboBox.setSelectedId(static_cast<int>(processor.getExtraNotesSelectionMode() + 1));
+    const auto extraNotesSelectionMode = static_cast<int>(processor.getExtraNotesSelectionMode() + 1);
+    if (std::exchange(shownExtraNotesSelectionMode, extraNotesSelectionMode) != extraNotesSelectionMode) {
+        extraNotesSelectionModeComboBox.setSelectedId(extraNotesSelectionMode, juce::NotificationType::dontSendNotification);
+    }
     recordingOffsetToggle.setToggleState(processor.getRecordingPatternOffset(), juce::NotificationType::dontSendNotification);
 
     bool userTimeSig = userTimeSigToggle.getToggleState();

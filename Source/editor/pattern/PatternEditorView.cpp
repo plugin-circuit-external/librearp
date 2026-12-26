@@ -254,7 +254,10 @@ void PatternEditorView::audioUpdate() {
 
 void PatternEditorView::updateParameterValues() {
     loopResetSlider.setValue(processor.getLoopReset(), juce::NotificationType::dontSendNotification);
-    snapMenu.setSelectedId(state.divisor, juce::NotificationType::dontSendNotification);
+    // The menu reports a choice asynchronously: only a new value may replace what it shows, or the choice would be lost
+    if (std::exchange(shownDivisor, state.divisor) != state.divisor) {
+        snapMenu.setSelectedId(state.divisor, juce::NotificationType::dontSendNotification);
+    }
     swingSlider.setValue(processor.getSwing(), juce::NotificationType::dontSendNotification);
     bypassToggle.setToggleState(processor.getBypass(), juce::NotificationType::dontSendNotification);
 }

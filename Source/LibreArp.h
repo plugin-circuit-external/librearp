@@ -410,6 +410,9 @@ private:
      */
     std::bitset<128 * 16> playingNotesBitset;
 
+    /** The keys that were passed on: their note offs have to follow, whatever has changed until then. */
+    std::bitset<128 * 16> passedNotesBitset;
+
     /**
      * The last active number of input notes.
      */

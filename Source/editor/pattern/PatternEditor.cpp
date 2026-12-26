@@ -431,7 +431,8 @@ void PatternEditor::mouseDetermineDragAction(const juce::MouseEvent& event) {
         auto loopStartLine = pulseToX(processor.getPattern().loopStart);
         auto loopMinX = loopStartLine - Style::LINE_RESIZE_TOLERANCE;
         auto loopMaxX = loopStartLine + Style::LINE_RESIZE_TOLERANCE;
-        if (event.x >= loopMinX && event.x <= loopMaxX) {
+        // Of a loop without a length the end is dragged, the start could not leave the first beat
+        if (processor.getPattern().loopLength() > 0 && event.x >= loopMinX && event.x <= loopMaxX) {
             setTooltip(RESIZE_LOOP_TOOLTIP);
             mouseCursor = juce::MouseCursor::LeftRightResizeCursor;
             dragAction.basicDragAction(DragAction::TYPE_LOOP_START_RESIZE);

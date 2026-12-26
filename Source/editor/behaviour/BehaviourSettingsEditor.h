@@ -54,12 +54,14 @@ private:
     juce::Label midiOutChannelLabel;
 
     juce::ComboBox nonPlayingModeComboBox;
+    int shownNonPlayingMode = 0;
     juce::Label nonPlayingModeLabel;
 
     Title chordTitle;
     juce::Slider maxChordSizeSlider;
     juce::Label maxChordSizeLabel;
     juce::ComboBox extraNotesSelectionModeComboBox;
+    int shownExtraNotesSelectionMode = 0;
     juce::Label extraNotesSelectionModeLabel;
 
     Title patternOffsetTitle;
