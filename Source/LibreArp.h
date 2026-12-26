@@ -91,6 +91,11 @@ public:
     void setStateInformation(const void *data, int sizeInBytes) override;
 
     /**
+     * The number of valid states loaded by the host so far.
+     */
+    std::atomic<uint32_t> numStatesLoaded = 0;
+
+    /**
      * Serializes this processor into a ValueTree.
      *
      * @return the value tree representing this pattern
@@ -282,6 +287,7 @@ public:
 
 
 private:
+    friend struct LibreArpSync; // The WebCLAP's module and editor
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (LibreArp)
 
     /**
@@ -318,6 +324,16 @@ private:
      * The current pattern, built for playback.
      */
     ArpBuiltEvents events;
+
+    /**
+     * The events built from the latest pattern, until the audio thread takes them.
+     */
+    ArpBuiltEvents nextEvents;
+
+    /**
+     * The mutex of nextEvents. The audio thread only tries to lock it.
+     */
+    std::mutex nextEventsMutex;
 
     /**
      * Whether the plugin is being bypassed.
@@ -372,12 +388,12 @@ private:
     /**
      * Whether stopAll was called.
      */
-    bool stopScheduled = false;
+    std::atomic<bool> stopScheduled = false;
 
     /**
      * Whether buildPattern was called.
      */
-    bool buildScheduled = false;
+    std::atomic<bool> buildScheduled = false;
 
     /**
      * The number of input notes in the last block.

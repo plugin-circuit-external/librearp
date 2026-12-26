@@ -40,6 +40,7 @@ public:
     void resetPatternOffset();
 
     void audioUpdate() override;
+    void patternReplaced();
 
 private:
 

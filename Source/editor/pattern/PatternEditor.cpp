@@ -790,6 +790,12 @@ void PatternEditor::selectAll() {
     repaintSelectedNotes();
 }
 
+void PatternEditor::patternReplaced() {
+    selectedNotes.clear();
+    dragAction.basicDragAction();
+    repaint();
+}
+
 void PatternEditor::deselectAll() {
     repaintSelectedNotes();
     selectedNotes.clear();
@@ -952,7 +958,7 @@ void PatternEditor::audioUpdate() {
     int newPosition;
 
     auto position = processor.getLastPosition();
-    if (position > 0) {
+    if (position > 0 && processor.getPattern().loopLength() > 0) {
         if (processor.getLoopReset() > 0.0) {
             position %= static_cast<int64_t>(processor.getLoopReset() * processor.getPattern().getTimebase());
         }

@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <mutex>
 #include <juce_core/juce_core.h>
 #include <juce_data_structures/juce_data_structures.h>
@@ -207,7 +208,7 @@ private:
     /**
      * Behaviour of the plugin when the host is not playing.
      */
-    NonPlayingMode::Value nonPlayingMode;
+    std::atomic<NonPlayingMode::Value> nonPlayingMode;
 
     /**
      * If `true`, the pattern editor scroll and zoom is smoothly animated; otherwise scroll and zoom is 'jumpy',

@@ -196,7 +196,7 @@ void LArpLookAndFeel::drawButtonBackground(juce::Graphics &g, juce::Button &butt
 }
 
 int LArpLookAndFeel::getTabButtonBestWidth(juce::TabBarButton &button, int tabDepth) {
-    int width = juce::Font (MAIN_FONT_SIZE + 4).getStringWidth (button.getButtonText().trim())
+    int width = juce::GlyphArrangement::getStringWidthInt (juce::Font (MAIN_FONT_SIZE + 4), button.getButtonText().trim())
                 + getTabButtonOverlap (MAIN_FONT_SIZE * 2) * 2;
 
     if (auto* extraComponent = button.getExtraComponent())

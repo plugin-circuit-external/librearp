@@ -1,0 +1,20 @@
+title = "LibreArp"
+description = "Pattern-based arpeggio generator"
+authors = ["The LibreArp contributors"]
+license = "GPL-3.0-or-later"
+homepage = "https://librearp.gitlab.io"
+check_state = "wclap/check-state.bin"
+
+[upstream]
+repository = "https://github.com/LibreArp/LibreArp"
+commit = "2d96a74f54b8ccc5189e157cb669841a854625aa"
+changes = "Built for WebAssembly, with the editor as a separate web module."
+
+[[component]]
+name = "Overpass"
+kind = "font"
+license = "OFL-1.1"
+url = "https://overpassfont.org"
+copyright = ["Copyright 2015 Red Hat, Inc."]
+paths = ["Fonts"]
+notice = ["Fonts/overpass-LICENSE.md"]

@@ -56,7 +56,7 @@ EditorState EditorState::fromValueTree(juce::ValueTree &tree) {
         result.height = tree.getProperty(TREEID_HEIGHT);
     }
     if (tree.hasProperty(TREEID_DIVISOR)) {
-        result.divisor = tree.getProperty(TREEID_DIVISOR);
+        result.divisor = juce::jlimit(1, 32, static_cast<int>(tree.getProperty(TREEID_DIVISOR)));
     }
     if (tree.hasProperty(TREEID_LAST_NOTE_LENGTH)) {
         result.lastNoteLength = (juce::int64) tree.getProperty(TREEID_LAST_NOTE_LENGTH);
@@ -65,11 +65,11 @@ EditorState EditorState::fromValueTree(juce::ValueTree &tree) {
         result.lastNoteVelocity = tree.getProperty(TREEID_LAST_NOTE_VELOCITY);
     }
     if (tree.hasProperty(TREEID_PIXELS_PER_BEAT)) {
-        result.targetPixelsPerBeat = tree.getProperty(TREEID_PIXELS_PER_BEAT);
+        result.targetPixelsPerBeat = juce::jlimit(32.f, 1.0e6f, static_cast<float>(tree.getProperty(TREEID_PIXELS_PER_BEAT)));
         result.displayPixelsPerBeat = result.targetPixelsPerBeat;
     }
     if (tree.hasProperty(TREEID_PIXELS_PER_NOTE)) {
-        result.targetPixelsPerNote = tree.getProperty(TREEID_PIXELS_PER_NOTE);
+        result.targetPixelsPerNote = juce::jlimit(8.f, 1.0e6f, static_cast<float>(tree.getProperty(TREEID_PIXELS_PER_NOTE)));
         result.displayPixelsPerNote = result.targetPixelsPerNote;
     }
     if (tree.hasProperty(TREEID_OFFSET_X)) {

@@ -57,6 +57,10 @@ ArpBuiltEvents ArpPattern::buildEvents() {
     result.timebase = this->timebase;
     result.loopLength = this->loopEnd - this->loopStart;
 
+    if (result.loopLength <= 0) {
+        return result; // Nothing to play, and no way to divide by it
+    }
+
     for (auto &note : this->notes) {
         if (note.startPoint < this->loopStart || note.endPoint > this->loopEnd) {
             continue; // Skip notes whose starts or ends are outside the loop
@@ -118,6 +122,9 @@ ArpPattern ArpPattern::fromValueTree(juce::ValueTree &tree) {
     if (tree.hasProperty(TREEID_TIMEBASE)) {
         timebase = tree.getProperty(TREEID_TIMEBASE);
     }
+    if (timebase < 32 || timebase > 32768) {
+        timebase = DEFAULT_TIMEBASE; // A damaged file; the editor divides beats into up to 32 parts
+    }
 
     ArpPattern result = ArpPattern(timebase);
 
@@ -141,6 +148,9 @@ ArpPattern ArpPattern::fromValueTree(juce::ValueTree &tree) {
     if (notesTree.isValid()) {
         for (int i = 0; i < notesTree.getNumChildren(); i++) {
             juce::ValueTree noteTree = notesTree.getChild(i);
+            if (!noteTree.hasType(ArpNote::TREEID_NOTE)) {
+                continue;
+            }
             result.notes.push_back(ArpNote::fromValueTree(noteTree));
         }
     }
@@ -150,6 +160,10 @@ ArpPattern ArpPattern::fromValueTree(juce::ValueTree &tree) {
 
 ArpPattern ArpPattern::fromFile(const juce::File &file) {
     auto xmlDoc = juce::XmlDocument::parse(file);
+    if (xmlDoc == nullptr) {
+        juce::ValueTree invalid;
+        return fromValueTree(invalid);
+    }
     auto tree = juce::ValueTree::fromXml(*xmlDoc);
     return fromValueTree(tree);
 }

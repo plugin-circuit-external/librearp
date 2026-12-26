@@ -27,7 +27,11 @@ PatternEditorView::PatternEditorView(LibreArp &p, EditorState &e)
           state(e),
           presetChooser(
                   "Pattern preset",
+#if LIBREARP_WEBCLAP
+                  processor.getGlobals().getPatternPresetsDir().getChildFile("pattern.lapreset"), // the download's name
+#else
                   processor.getGlobals().getPatternPresetsDir(),
+#endif
                   "*.lapreset"),
           editor(p, state, *this),
           beatBar(p, state, *this),
@@ -43,7 +47,7 @@ PatternEditorView::PatternEditorView(LibreArp &p, EditorState &e)
                     auto results = chooser.getResults();
                     if (!results.isEmpty() && results[0].existsAsFile()) {
                         processor.loadPatternFromFile(results[0]);
-                        repaint();
+                        patternReplaced();
                     }
                 });
     };
@@ -234,6 +238,11 @@ void PatternEditorView::resetPatternOffset() {
     noteBar.repaint();
 }
 
+void PatternEditorView::patternReplaced() {
+    editor.patternReplaced();
+    repaint();
+}
+
 void PatternEditorView::audioUpdate() {
     noteBar.audioUpdate();
     editor.audioUpdate();
@@ -262,10 +271,10 @@ void PatternEditorView::updateLayout() {
     auto toolBarArea = area.removeFromTop(24);
 
     loopResetSliderLabel.setBounds(
-            toolBarArea.removeFromLeft(8 + loopResetSliderLabel.getFont().getStringWidth(loopResetSliderLabel.getText())));
+            toolBarArea.removeFromLeft(8 + juce::GlyphArrangement::getStringWidthInt(loopResetSliderLabel.getFont(), loopResetSliderLabel.getText())));
     loopResetSlider.setBounds(toolBarArea.removeFromLeft(96));
     toolBarArea.removeFromLeft(16);
-    swingSliderLabel.setBounds(toolBarArea.removeFromLeft(8 + swingSliderLabel.getFont().getStringWidth(swingSliderLabel.getText())));
+    swingSliderLabel.setBounds(toolBarArea.removeFromLeft(8 + juce::GlyphArrangement::getStringWidthInt(swingSliderLabel.getFont(), swingSliderLabel.getText())));
     swingSlider.setBounds(toolBarArea.removeFromLeft(128));
 
     snapMenu.setBounds(toolBarArea.removeFromRight(96));

@@ -23,6 +23,10 @@ SettingsEditor::SettingsEditor(LibreArp& p) : processor(p) {
     updateCheckToggle.onStateChange = [this] {
         processor.getGlobals().setCheckForUpdatesEnabled(updateCheckToggle.getToggleState());
     };
+#if LIBREARP_WEBCLAP
+    updateCheckToggle.setTooltip("The web version is updated by its host.");
+    updateCheckToggle.setEnabled(false);
+#endif
     addAndMakeVisible(updateCheckToggle);
 
     const juce::String guiScaleFactorTooltip = "The scaling factor of LibreArp's editor.";

@@ -47,6 +47,11 @@ public:
 
     void handleAsyncUpdate() override;
 
+    /**
+     * To be called when the pattern is not the edited one anymore.
+     */
+    void patternReplaced();
+
 private:
     LibreArp &processor;
     EditorState &state;

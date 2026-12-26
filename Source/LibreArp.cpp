@@ -16,7 +16,9 @@
 //
 
 #include "LibreArp.h"
+#if !LIBREARP_HEADLESS
 #include "editor/MainEditor.h"
+#endif
 #include "util/MathConsts.h"
 
 const juce::Identifier LibreArp::TREEID_LIBREARP                   = "libreArpPlugin"; // NOLINT
@@ -66,10 +68,15 @@ bool operator==(const LibreArp::InputNote &a, const LibreArp::InputNote &b) {
 // NOTE: The plugin technically should not need any audio channels, but there are two things:
 //        - ever since migration to JUCE 6, without any channels, it reported numSamples of 0
 //        - Renoise does not accept our MIDI output when there is no output channel
+//       A WebCLAP has neither problem.
 LibreArp::LibreArp()
+#if LIBREARP_WEBCLAP
+        : AudioProcessor(BusesProperties()),
+#else
         : AudioProcessor(BusesProperties()
                                  .withInput("Input", juce::AudioChannelSet::mono(), true)
                                  .withOutput("Output", juce::AudioChannelSet::mono(), true)),
+#endif
           silenceEndedTime(juce::Time::currentTimeMillis())
 {
     // NOTE: The parameters have to be pointers and allocated randomly on the heap because JUCE is trying to be smart
@@ -217,12 +224,15 @@ void LibreArp::processBlock(juce::AudioBuffer<double> &audio, juce::MidiBuffer &
 }
 
 void LibreArp::processMidi(int numSamples, juce::MidiBuffer& midi) {
-    // Build events if scheduled
+    // Take the new events if scheduled; if they are just being replaced, take them in the next block
     if (buildScheduled) {
-        this->stopAll();
-        events = pattern.buildEvents();
-        updateEditor();
-        buildScheduled = false;
+        std::unique_lock lock(nextEventsMutex, std::try_to_lock);
+        if (lock.owns_lock()) {
+            this->stopAll();
+            std::swap(events, nextEvents);
+            updateEditor();
+            buildScheduled = false;
+        }
     }
 
     // Input data processing
@@ -385,7 +395,11 @@ bool LibreArp::hasEditor() const {
 }
 
 juce::AudioProcessorEditor *LibreArp::createEditor() {
+#if LIBREARP_HEADLESS
+    return nullptr;
+#else
     return new MainEditor(*this, editorState);
+#endif
 }
 
 void LibreArp::getStateInformation(juce::MemoryBlock &destData) {
@@ -397,6 +411,9 @@ void LibreArp::setStateInformation(const void *data, int sizeInBytes) {
     if (sizeInBytes > 0) {
         juce::String xml = juce::MemoryInputStream(data, static_cast<size_t>(sizeInBytes), false).readString();
         std::unique_ptr<juce::XmlElement> doc = juce::XmlDocument::parse(xml);
+        if (doc == nullptr) {
+            return;
+        }
         juce::ValueTree tree = juce::ValueTree::fromXml(*doc);
 
         if (tree.isValid() && tree.hasType(TREEID_LIBREARP)) {
@@ -408,7 +425,8 @@ void LibreArp::setStateInformation(const void *data, int sizeInBytes) {
                 this->editorState = EditorState::fromValueTree(editorTree);
             }
             if (tree.hasProperty(TREEID_LOOP_RESET)) {
-                this->loopReset = tree.getProperty(TREEID_LOOP_RESET);
+                double value = tree.getProperty(TREEID_LOOP_RESET);
+                this->loopReset = (value >= 1.0 / 32.0) ? juce::jmin(value, 65535.0) : 0.0;
             }
             if (tree.hasProperty(TREEID_OCTAVES)) {
                 *this->octaves = tree.getProperty(TREEID_OCTAVES);
@@ -433,13 +451,13 @@ void LibreArp::setStateInformation(const void *data, int sizeInBytes) {
                 *this->extraNotesSelectionMode = tree.getProperty(TREEID_EXTRA_NOTES_SELECTION_MODE);
             }
             if (tree.hasProperty(TREEID_NUM_INPUT_NOTES)) {
-                this->octaveSize = tree.getProperty(TREEID_NUM_INPUT_NOTES);
+                this->octaveSize = juce::jlimit(0, 128, static_cast<int>(tree.getProperty(TREEID_NUM_INPUT_NOTES)));
             }
             if (tree.hasProperty(TREEID_OUTPUT_MIDI_CHANNEL)) {
-                this->outputMidiChannel = tree.getProperty(TREEID_OUTPUT_MIDI_CHANNEL);
+                this->outputMidiChannel = juce::jlimit(1, 16, static_cast<int>(tree.getProperty(TREEID_OUTPUT_MIDI_CHANNEL)));
             }
             if (tree.hasProperty(TREEID_INPUT_MIDI_CHANNEL)) {
-                this->inputMidiChannel = tree.getProperty(TREEID_INPUT_MIDI_CHANNEL);
+                this->inputMidiChannel = juce::jlimit(0, 16, static_cast<int>(tree.getProperty(TREEID_INPUT_MIDI_CHANNEL)));
             }
             if (tree.hasProperty(TREEID_NON_PLAYING_MODE_OVERRIDE)) {
                 this->nonPlayingModeOverride = NonPlayingMode::of(tree.getProperty(TREEID_NON_PLAYING_MODE_OVERRIDE));
@@ -454,13 +472,14 @@ void LibreArp::setStateInformation(const void *data, int sizeInBytes) {
                 this->userTimeSig = tree.getProperty(TREEID_USER_TIME_SIG);
             }
             if (tree.hasProperty(TREEID_USER_TIME_SIG_NUMERATOR)) {
-                this->userTimeSigNumerator = tree.getProperty(TREEID_USER_TIME_SIG_NUMERATOR);
+                this->userTimeSigNumerator = juce::jlimit(1, 64, static_cast<int>(tree.getProperty(TREEID_USER_TIME_SIG_NUMERATOR)));
             }
             if (tree.hasProperty(TREEID_USER_TIME_SIG_DENOMINATOR)) {
-                this->userTimeSigDenominator = tree.getProperty(TREEID_USER_TIME_SIG_DENOMINATOR);
+                this->userTimeSigDenominator = juce::jlimit(1, 64, static_cast<int>(tree.getProperty(TREEID_USER_TIME_SIG_DENOMINATOR)));
             }
 
             setPattern(loadedPattern);
+            ++this->numStatesLoaded;
         }
     }
 }
@@ -495,10 +514,16 @@ void LibreArp::setPattern(const ArpPattern &newPattern) {
 }
 
 void LibreArp::loadPatternFromFile(const juce::File &file) {
-    setPattern(ArpPattern::fromFile(file));
+    auto xmlDoc = juce::XmlDocument::parse(file);
+    if (xmlDoc != nullptr && xmlDoc->hasTagName(ArpPattern::TREEID_PATTERN)) { // Any other file would clear the pattern
+        setPattern(ArpPattern::fromFile(file));
+    }
 }
 
 void LibreArp::buildPattern() {
+    auto newEvents = pattern.buildEvents();
+    std::scoped_lock lock(nextEventsMutex);
+    std::swap(nextEvents, newEvents);
     this->buildScheduled = true;
 }
 
@@ -810,10 +835,12 @@ void LibreArp::setNoteNotPlaying(int channel, int noteNumber) {
 }
 
 void LibreArp::updateEditor() {
+#if !LIBREARP_HEADLESS
     auto editor = (MainEditor *) getActiveEditor();
     if (editor) {
         editor->triggerAsyncUpdate();
     }
+#endif
 }
 
 

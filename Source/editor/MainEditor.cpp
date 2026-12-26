@@ -95,6 +95,10 @@ void MainEditor::handleAsyncUpdate() {
     behaviourSettingsEditor.audioUpdate();
 }
 
+void MainEditor::patternReplaced() {
+    patternEditor.patternReplaced();
+}
+
 void MainEditor::handleUpdateCheck() {
     auto &globals = processor.getGlobals();
 

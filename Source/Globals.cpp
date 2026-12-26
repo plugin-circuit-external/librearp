@@ -139,7 +139,11 @@ void Globals::load() {
 
     if (settingsFile.existsAsFile()) {
         auto xmlDoc = juce::XmlDocument::parse(settingsFile);
-        parseValueTree(juce::ValueTree::fromXml(*xmlDoc));
+        if (xmlDoc != nullptr) {
+            parseValueTree(juce::ValueTree::fromXml(*xmlDoc));
+        } else {
+            reset();
+        }
     } else {
         reset();
     }
@@ -189,7 +193,7 @@ void Globals::parseValueTree(const juce::ValueTree &tree) {
         this->lastUpdateCheckTime = juce::int64(tree.getProperty(TREEID_LAST_UPDATE_CHECK_TIME));
     }
     if (tree.hasProperty(TREEID_GUI_SCALE_FACTOR)) {
-        this->guiScaleFactor = tree.getProperty(TREEID_GUI_SCALE_FACTOR);
+        this->guiScaleFactor = juce::jlimit(1.0f, 3.0f, static_cast<float>(tree.getProperty(TREEID_GUI_SCALE_FACTOR)));
     }
     if (tree.hasProperty(TREEID_NON_PLAYING_MODE)) {
         this->nonPlayingMode = NonPlayingMode::of(tree.getProperty(TREEID_NON_PLAYING_MODE));
@@ -278,8 +282,7 @@ void Globals::setGuiScaleFactor(float guiScaleFactor) {
     this->changed = true;
 }
 
-NonPlayingMode::Value Globals::getNonPlayingMode() const {
-    std::scoped_lock lock(mutex);
+NonPlayingMode::Value Globals::getNonPlayingMode() const { // Called by the audio thread, so without the lock
     return nonPlayingMode;
 }
 

@@ -207,6 +207,11 @@ public:
 
     void audioUpdate() override;
 
+    /**
+     * Forgets the selection, whose notes do not exist anymore after another pattern has been loaded.
+     */
+    void patternReplaced();
+
 private:
 
     /**
