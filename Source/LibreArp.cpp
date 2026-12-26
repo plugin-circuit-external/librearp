@@ -182,6 +182,7 @@ void LibreArp::changeProgramName(int index, const juce::String &newName) {
 //==============================================================================
 void LibreArp::prepareToPlay(double sampleRate, int samplesPerBlock) {
     juce::ignoreUnused(samplesPerBlock, sampleRate);
+    outMidi.ensureSize(65536);
 }
 
 void LibreArp::releaseResources() {
@@ -290,7 +291,7 @@ void LibreArp::processMidi(int numSamples, juce::MidiBuffer& midi) {
         else if (inputNotes.size() != 0)
             octaveSize = inputNotes.size();
 
-        for(auto event : events.events) {
+        for (const auto &event : events.events) {
             auto time = nextTime(event, blockStartPosition, blockEndPosition);
 
             if (time < blockEndPosition) {
@@ -747,9 +748,14 @@ Updater::UpdateInfo& LibreArp::getLastUpdateInfo() {
 void LibreArp::processInputMidi(juce::MidiBuffer &inMidi, bool isPlaying) {
     bool inputNotesChanged = false;
     int sample = 0;
-    juce::MidiBuffer outMidi;
+    outMidi.clear();
 
     for (const juce::MidiMessageMetadata metadata : inMidi) {
+        if (metadata.numBytes > 3) { // no note and no channel, always passed on. A MidiMessage would allocate memory for it
+            outMidi.addEvent(metadata.data, metadata.numBytes, sample);
+            continue;
+        }
+
         juce::MidiMessage message = metadata.getMessage();
 
         if (inputMidiChannel == 0 || message.getChannel() == inputMidiChannel) {
@@ -789,7 +795,8 @@ void LibreArp::processInputMidi(juce::MidiBuffer &inMidi, bool isPlaying) {
         smartOctaveNumber = 1 + (inputNotes.getLast().note - inputNotes.getFirst().note) / NOTES_IN_OCTAVE;
     }
 
-    inMidi.swapWith(outMidi);
+    inMidi.clear(); // not swapped, both keep the memory they have
+    inMidi.addEvents(outMidi, 0, -1, 0);
 }
 
 
@@ -851,7 +858,7 @@ void LibreArp::updateEditor() {
 }
 
 
-int64_t LibreArp::nextTime(ArpBuiltEvents::Event& event, int64_t blockStartPosition, int64_t blockEndPosition) const {
+int64_t LibreArp::nextTime(const ArpBuiltEvents::Event& event, int64_t blockStartPosition, int64_t blockEndPosition) const {
     int64_t result;
 
     if (loopReset > 0.0) {

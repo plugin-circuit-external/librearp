@@ -10,6 +10,7 @@ Build: `scripts/build-port.sh ../librearp` in `circuit-forge`.
 - The editor runs in the page with a processor of its own and sends the pattern when it was edited. `wclap/sync.h` describes it.
 - The events of an edited pattern are built on the main thread. The audio thread only takes them and never waits for the editor. The original
   builds them on the audio thread, under a lock.
+- The audio thread allocates no memory: the held keys and the MIDI buffer are kept, and events are no longer copied.
 - Pattern files are picked and downloaded by the browser. A file that isn't a pattern is refused, the original crashes or clears the pattern.
 - Loading a pattern clears the selection, whose notes may not exist any more.
 - Values out of range in a state or a file are limited, and a loop without a length plays nothing.

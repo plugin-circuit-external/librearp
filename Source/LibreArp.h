@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include <algorithm>
+#include <array>
 #include <atomic>
 #include <sstream>
 #include <mutex>
@@ -41,6 +43,44 @@ public:
 
         int note;
         double velocity;
+    };
+
+    /** The held keys in order, one for each note number. As juce::SortedSet, which allocates memory while it grows and shrinks. */
+    class InputNotes {
+    public:
+        int size() const { return used; }
+        bool isEmpty() const { return used == 0; }
+        void clear() { used = 0; }
+
+        InputNote operator[](int index) const { return juce::isPositiveAndBelow(index, used) ? notes[(size_t) index] : InputNote(); }
+        InputNote getFirst() const { return (*this)[0]; }
+        InputNote getLast() const { return (*this)[used - 1]; }
+
+        void add(const InputNote &newNote) {
+            const auto position = find(newNote.note);
+            if (position == notes.begin() + used || position->note != newNote.note) {
+                if (used == static_cast<int>(notes.size())) return; // there are no more note numbers
+                std::move_backward(position, notes.begin() + used, notes.begin() + used + 1);
+                ++used;
+            }
+            *position = newNote;
+        }
+
+        void removeValue(const InputNote &oldNote) {
+            const auto position = find(oldNote.note);
+            if (position != notes.begin() + used && position->note == oldNote.note) {
+                std::move(position + 1, notes.begin() + used, position);
+                --used;
+            }
+        }
+
+    private:
+        std::array<InputNote, 128> notes;
+        int used = 0;
+
+        std::array<InputNote, 128>::iterator find(int note) {
+            return std::lower_bound(notes.begin(), notes.begin() + used, note, [](const InputNote &a, int b) { return a.note < b; });
+        }
     };
 
     static const juce::Identifier TREEID_LIBREARP;
@@ -403,7 +443,10 @@ private:
     /**
      * The set of currently fed input notes.
      */
-    juce::SortedSet<InputNote> inputNotes;
+    InputNotes inputNotes;
+
+    /** The input that is passed on, kept to have its memory. */
+    juce::MidiBuffer outMidi;
 
     /**
      * The set of currently playing output notes.
@@ -512,7 +555,7 @@ private:
      * @param blockStartPosition the last processed position
      * @return the next time of the event
      */
-    int64_t nextTime(ArpBuiltEvents::Event& event, int64_t blockStartPosition, int64_t blockEndPosition) const;
+    int64_t nextTime(const ArpBuiltEvents::Event& event, int64_t blockStartPosition, int64_t blockEndPosition) const;
 
     /**
      * Calculates a new position value with swing applied.
